@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片水印添加工具</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>图片水印添加工具</h1>
+        
+        <div class="upload-section">
+            <div class="upload-box">
+                <h2>上传图片（最多9张）</h2>
+                <input type="file" id="imageInput" accept="image/*" multiple>
+                <label for="imageInput" class="upload-btn">选择图片</label>
+                <p class="info-text">已选择: <span id="imageCount">0</span>/9 张</p>
+            </div>
+            
+            <div class="upload-box">
+                <h2>上传水印图片</h2>
+                <input type="file" id="watermarkInput" accept="image/*">
+                <label for="watermarkInput" class="upload-btn">选择水印</label>
+                <p class="info-text">当前水印: <span id="watermarkName">未选择</span></p>
+                <div class="folder-load">
+                    <input type="file" id="watermarkFolderInput" webkitdirectory directory multiple>
+                    <label for="watermarkFolderInput" class="folder-btn">加载水印文件夹</label>
+                </div>
+                <div class="watermark-initial-position">
+                    <div class="control-row">
+                        <label for="watermarkInitialPosition">水印初始位置: <span id="initialPositionValue">20%</span></label>
+                        <input type="range" id="watermarkInitialPosition" min="0" max="100" value="20" step="5">
+                        <input type="number" id="watermarkInitialPositionInput" min="0" max="100" value="20" class="number-input">
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="watermark-preview">
+            <h3>水印预览</h3>
+            <div id="watermarkPreviewContainer">
+                <p>请先上传水印图片</p>
+            </div>
+        </div>
+        
+        <div class="image-preview">
+            <h3>图片预览</h3>
+            <div id="imagePreviewContainer">
+                <p>请先上传图片</p>
+            </div>
+        </div>
+        
+        <div class="action-buttons">
+            <button id="processBtn" class="btn primary-btn">添加水印</button>
+            <button id="downloadBtn" class="btn secondary-btn" disabled>下载全部</button>
+            <button id="clearBtn" class="btn danger-btn">清空所有</button>
+        </div>
+        
+        <div class="result-section">
+            <h3>处理结果</h3>
+            <div id="resultContainer">
+                <p>处理后的图片将显示在这里</p>
+            </div>
+            <div id="progressContainer" style="display: none;">
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill"></div>
+                </div>
+                <p id="progressText">正在处理: 0/0</p>
+            </div>
+        </div>
+    </div>
+    
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2>图片编辑工具</h2>
+            
+            <div class="modal-tabs">
+                <button class="tab-btn active" data-tab="watermark">水印调整</button>
+                <button class="tab-btn" data-tab="sticker">贴图功能</button>
+                <button class="tab-btn" data-tab="mosaic">马赛克</button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="modal-image-container">
+                    <canvas id="editCanvas"></canvas>
+                </div>
+                
+                <div class="modal-controls">
+                    <div class="tab-content" id="watermarkTab">
+                        <div class="watermark-controls">
+                            <div class="control-row">
+                                <label for="watermarkHeight">水印大小: <span id="heightValue">1/6</span></label>
+                                <input type="range" id="watermarkHeight" min="1" max="10" value="6" step="1">
+                                <input type="number" id="watermarkHeightInput" min="1" max="10" value="6" class="number-input">
+                            </div>
+                            <div class="preset-buttons">
+                                <button class="preset-btn" data-height="12">1/12</button>
+                                <button class="preset-btn" data-height="10">1/10</button>
+                                <button class="preset-btn active" data-height="6">1/6</button>
+                                <button class="preset-btn" data-height="5">1/5</button>
+                                <button class="preset-btn" data-height="4">1/4</button>
+                            </div>
+                            
+                            <div class="control-row">
+                                <label for="watermarkPosition">水印垂直位置: <span id="positionValue">底部</span></label>
+                                <input type="range" id="watermarkPosition" min="0" max="100" value="0" step="1">
+                                <input type="number" id="watermarkPositionInput" min="0" max="100" value="0" class="number-input">
+                            </div>
+                            
+                            <div class="control-row">
+                                <label for="watermarkOpacity">水印透明度: <span id="opacityValue">100%</span></label>
+                                <input type="range" id="watermarkOpacity" min="0" max="100" value="100" step="5">
+                                <input type="number" id="watermarkOpacityInput" min="0" max="100" value="100" class="number-input">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="tab-content" id="stickerTab" style="display: none;">
+                        <div class="sticker-controls">
+                            <div class="sticker-library">
+                                <h4>贴纸库</h4>
+                                <div class="folder-load-small">
+                                    <input type="file" id="stickerFolderInput" webkitdirectory directory multiple>
+                                    <label for="stickerFolderInput" class="folder-btn-small">加载贴纸文件夹</label>
+                                </div>
+                                <div id="stickerLibrary">
+                                    <p class="empty-message">加载中...</p>
+                                </div>
+                            </div>
+                            <div class="sticker-actions">
+                                <div class="sticker-upload">
+                                    <input type="file" id="stickerInput" accept="image/*">
+                                    <label for="stickerInput" class="upload-btn">添加贴图</label>
+                                </div>
+                                <div class="sticker-settings">
+                                    <div class="control-row">
+                                        <label for="stickerSize">贴图大小: <span id="stickerSizeValue">100%</span></label>
+                                        <input type="range" id="stickerSize" min="0" max="200" value="100" step="5">
+                                        <input type="number" id="stickerSizeInput" min="0" max="200" value="100" class="number-input">
+                                    </div>
+                                    
+                                    <div class="control-row">
+                                        <label for="stickerRotation">贴图旋转: <span id="stickerRotationValue">0°</span></label>
+                                        <input type="range" id="stickerRotation" min="0" max="360" value="0" step="5">
+                                        <input type="number" id="stickerRotationInput" min="0" max="360" value="0" class="number-input">
+                                    </div>
+                                    
+                                    <div class="control-row">
+                                        <label for="stickerOpacity">贴图透明度: <span id="stickerOpacityValue">100%</span></label>
+                                        <input type="range" id="stickerOpacity" min="0" max="100" value="100" step="5">
+                                        <input type="number" id="stickerOpacityInput" min="0" max="100" value="100" class="number-input">
+                                    </div>
+                                    
+                                    <div class="layer-controls">
+                                        <label>层级调整:</label>
+                                        <button id="bringToFront" class="btn small-btn">置顶</button>
+                                        <button id="sendToBack" class="btn small-btn">置底</button>
+                                        <button id="moveUp" class="btn small-btn">上移</button>
+                                        <button id="moveDown" class="btn small-btn">下移</button>
+                                    </div>
+                                    
+                                    <button id="deleteSticker" class="btn danger-btn" disabled>删除选中贴图</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="tab-content" id="mosaicTab" style="display: none;">
+                        <div class="mosaic-controls">
+                            <div class="control-row">
+                                <label for="mosaicSize">马赛克大小: <span id="mosaicSizeValue">10px</span></label>
+                                <input type="range" id="mosaicSize" min="1" max="100" value="10" step="1">
+                                <input type="number" id="mosaicSizeInput" min="1" max="100" value="10" class="number-input">
+                            </div>
+                            
+                            <div class="mosaic-actions">
+                                <button id="startMosaic" class="btn primary-btn">开始涂抹</button>
+                                <button id="clearMosaic" class="btn danger-btn">清除马赛克</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="modal-actions">
+                        <button id="applyChanges" class="btn primary-btn">应用更改</button>
+                        <button id="downloadModal" class="btn secondary-btn">下载当前图片</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
